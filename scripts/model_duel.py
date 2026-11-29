@@ -49,7 +49,9 @@ def _build_parser() -> argparse.ArgumentParser:
     disp.add_argument("--live-model", default=None)
     disp.add_argument("--judge-model", default=DEFAULT_JUDGE_MODEL)
     disp.add_argument("--out-dir", required=True)
-    disp.add_argument("--timeout", type=int, default=DIRECT_RUN_TIMEOUT_SECONDS)
+    disp.add_argument(
+        "--timeout", type=int, default=DIRECT_RUN_TIMEOUT_SECONDS, help="Timeout (seconds, 0 = unlimited)"
+    )
     disp.add_argument("--archive", action="store_true", default=AUTO_ARCHIVE_DIRECT_RUNS)
     disp.add_argument("--brain-root", default=None)
 
@@ -57,7 +59,9 @@ def _build_parser() -> argparse.ArgumentParser:
     jdg.add_argument("--blind-packet", required=True)
     jdg.add_argument("--reveal-key", required=True)
     jdg.add_argument("--judge-model", default=DEFAULT_JUDGE_MODEL)
-    jdg.add_argument("--timeout", type=int, default=DIRECT_RUN_TIMEOUT_SECONDS)
+    jdg.add_argument(
+        "--timeout", type=int, default=DIRECT_RUN_TIMEOUT_SECONDS, help="Timeout (seconds, 0 = unlimited)"
+    )
     jdg.add_argument("--brain-root", default=None)
     return parser
 

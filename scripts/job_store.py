@@ -16,8 +16,12 @@ def str_opt(val: object) -> str | None:
 
 
 def int_val(val: object, default: int) -> int:
-    """Return positive int or fallback default."""
-    return val if isinstance(val, int) and not isinstance(val, bool) and val > 0 else default
+    """Return non-negative int or default; raise on negative."""
+    if isinstance(val, int) and not isinstance(val, bool):
+        if val < 0:
+            raise ValueError("timeout must be >= 0.")
+        return val
+    return default
 
 
 def read_text_opt(path_str: str | None) -> str | None:

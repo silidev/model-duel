@@ -48,7 +48,13 @@ function renderConvSelect(id: string, selected: string, convs: ConversationSumma
   return `<label>${escAttr(label)}<select id="${id}">${opts}</select></label>`;
 }
 
-export function renderForm(boot: BootstrapData, state: FormState, formError: string | null, canMessage: boolean): string {
+export function renderForm(
+  boot: BootstrapData,
+  state: FormState,
+  formError: string | null,
+  canMessage: boolean,
+  copiedCmd: { cmd: string; note: string } | null = null,
+): string {
   const judgeOpts = [
     ...boot.models.map((m) => `<option value="${escAttr(m.id)}"${state.judgeModel === m.id ? " selected" : ""}>${escAttr(m.label)}</option>`),
   ].join("");
@@ -93,7 +99,7 @@ export function renderForm(boot: BootstrapData, state: FormState, formError: str
   const adv = `<details><summary>Advanced (Judge: ${escAttr(state.judgeModel)})</summary>
     <div class="grid-2" style="margin-top:6px">
       <label>Judge Model<select id="f-judge">${judgeOpts}</select></label>
-      <label>Timeout (seconds)<input id="f-timeout" type="number" min="30" value="${state.timeout}" /></label>
+      <label>Timeout (seconds, 0 = unlimited)<input id="f-timeout" type="number" min="0" value="${state.timeout}" /></label>
     </div>
     <div class="row" style="margin-top:6px">
       <label style="flex-direction:row;align-items:center;gap:6px"><input id="f-archive" type="checkbox" style="width:auto"${state.archive ? " checked" : ""} /> Auto-archive worker runs</label>
@@ -101,10 +107,22 @@ export function renderForm(boot: BootstrapData, state: FormState, formError: str
   </details>`;
 
   const warn = !boot.lsConnected
-    ? `<div class="alert warn">Local Antigravity server env is unavailable in this MCP process.${canMessage ? " Clicking Start will send the duel command to the chat." : ""}</div>`
+    ? canMessage
+      ? `<div class="alert warn">Local Antigravity server env is unavailable in this MCP process. Clicking Send via Chat will send the duel command to the chat.</div>`
+      : `<div class="alert info">Global View cannot send chat messages directly. Fill out the form and click <strong>Copy Command</strong> to generate a ready-to-paste <code>/model_duel</code> command.</div>`
     : "";
   const errBox = formError ? `<div class="alert error">${escAttr(formError)}</div>` : "";
-  const btnLabel = !boot.lsConnected && canMessage ? "Send via Chat" : "Start Model Duel";
+  const actions = !boot.lsConnected && !canMessage
+    ? `<button type="button" id="btn-copy" class="primary">Copy Command</button>`
+    : !boot.lsConnected && canMessage
+      ? `<button type="button" id="btn-copy">Copy Command</button><button type="button" id="btn-start" class="primary">Send via Chat</button>`
+      : `<button type="button" id="btn-start" class="primary">Start Model Duel</button>`;
+  const copiedBox = copiedCmd
+    ? `<div class="stack" style="gap:4px">
+        <div class="muted">${escAttr(copiedCmd.note)}</div>
+        <textarea id="copied-cmd-box" class="mono" readonly rows="3">${escAttr(copiedCmd.cmd)}</textarea>
+      </div>`
+    : "";
 
   return `<section class="card stack">
     <div class="tabs">
@@ -114,7 +132,8 @@ export function renderForm(boot: BootstrapData, state: FormState, formError: str
     </div>
     ${warn}${modeFields}${adv}${errBox}
     <div class="row" style="justify-content:flex-end">
-      <button type="button" id="btn-start" class="primary">${btnLabel}</button>
+      ${actions}
     </div>
+    ${copiedBox}
   </section>`;
 }

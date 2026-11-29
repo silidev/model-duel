@@ -61,6 +61,20 @@ class TestConversationApi(DuelTestCase):
         self.assertEqual(captured_headers[0].get("Connect-protocol-version"), "1")
         self.assertEqual(captured_headers[0].get("X-antigravity-csrf-token"), "tok-123")
 
+    def test_wait_until_idle_unlimited_and_negative_timeout(self) -> None:
+        with self.assertRaises(ValueError):
+            conversation_api.wait_until_idle(("c1",), poll_interval=0.01, timeout_seconds=-1)
+
+        states = ["RUN_STATE_RUNNING", "RUN_STATE_RUNNING", "RUN_STATE_IDLE"]
+        monotonic_values = iter([100.0, 10100.0, 20100.0])
+
+        with mock.patch.object(conversation_api, "get_run_state", side_effect=lambda _cid: states.pop(0)):
+            with mock.patch.object(conversation_api.time, "monotonic", side_effect=lambda: next(monotonic_values)):
+                with mock.patch.object(conversation_api.time, "sleep"):
+                    conversation_api.wait_until_idle(("c1",), poll_interval=0.01, timeout_seconds=0)
+
+        self.assertEqual(states, [])
+
 
 if __name__ == "__main__":
     unittest.main()

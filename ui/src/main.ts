@@ -11,6 +11,7 @@ let activeJob: DuelJob | null = null;
 let browseState: BrowseResult | null = null;
 let artifactView: { title: string; text: string } | null = null;
 let formError: string | null = null;
+let copiedCmd: { cmd: string; note: string } | null = null;
 let pollTimer: number | null = null;
 
 const state: FormState = {
@@ -37,10 +38,86 @@ function readInputs(): void {
     state.baselinePath = val("f-base"); state.path1 = val("f-p1"); state.path2 = val("f-p2");
   }
   if (document.getElementById("f-judge")) state.judgeModel = val("f-judge");
-  const tOut = Number(val("f-timeout"));
-  if (tOut > 0) state.timeout = tOut;
+  const rawTimeout = val("f-timeout").trim();
+  if (rawTimeout !== "") {
+    const tOut = Number(rawTimeout);
+    if (Number.isFinite(tOut) && tOut >= 0) state.timeout = Math.floor(tOut);
+  }
   const arch = document.getElementById("f-archive") as HTMLInputElement | null;
   if (arch) state.archive = arch.checked;
+}
+
+function validateForm(m1: string, m2: string): string | null {
+  if (state.mode !== "post_hoc") {
+    if (!m1 || !m2) return "Please select both comparison models (no defaults are used).";
+    if (m1 === m2) return "Both models must be different.";
+    if (!state.prompt.trim()) return "Please enter a task prompt.";
+    if (state.mode === "live_copy" && !state.targetPath.trim()) return "Please specify a target file or directory path.";
+  } else if (!state.conv1 || !state.conv2 || state.conv1 === state.conv2) {
+    return "Please select two distinct conversations.";
+  }
+  return null;
+}
+
+function buildChatCommand(s: FormState, m1: string, m2: string): string {
+  const opts: string[] = [];
+  if (s.dir1.trim()) opts.push(`--dir1 "${s.dir1.trim()}"`);
+  if (s.dir2.trim()) opts.push(`--dir2 "${s.dir2.trim()}"`);
+  if (s.mode === "post_hoc") {
+    if (s.baselinePath.trim()) opts.push(`--baseline-path "${s.baselinePath.trim()}"`);
+    if (s.path1.trim()) opts.push(`--path1 "${s.path1.trim()}"`);
+    if (s.path2.trim()) opts.push(`--path2 "${s.path2.trim()}"`);
+  }
+  if (s.timeout !== 600) opts.push(`--timeout ${s.timeout}`);
+  if (s.archive) opts.push("--archive");
+  const optStr = opts.length ? ` (${opts.join(" ")})` : "";
+  if (s.mode === "live_copy") {
+    return `/model_duel Run with ${m1} (live) vs ${m2} (copy) on path "${s.targetPath.trim()}" using judge ${s.judgeModel}${optStr}: ${s.prompt.trim()}`;
+  }
+  if (s.mode === "dispatch") {
+    return `/model_duel Run with ${m1} vs ${m2} using judge ${s.judgeModel}${optStr}: ${s.prompt.trim()}`;
+  }
+  return `/model_duel Compare ${s.conv1} and ${s.conv2} using judge ${s.judgeModel}${optStr}`;
+}
+
+async function copyText(text: string): Promise<boolean> {
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  } catch { /* fall back to execCommand */ }
+  const ta = document.createElement("textarea");
+  ta.value = text;
+  ta.style.position = "fixed";
+  ta.style.opacity = "0";
+  document.body.appendChild(ta);
+  ta.select();
+  let ok = false;
+  try {
+    ok = document.execCommand("copy");
+  } catch {
+    ok = false;
+  } finally {
+    document.body.removeChild(ta);
+  }
+  return ok;
+}
+
+async function handleCopyCommand(): Promise<void> {
+  readInputs();
+  formError = null;
+  const m1 = resolvedModel(state.model1, state.model1Custom);
+  const m2 = resolvedModel(state.model2, state.model2Custom);
+  const err = validateForm(m1, m2);
+  if (err) { formError = err; copiedCmd = null; render(); return; }
+  const cmd = buildChatCommand(state, m1, m2);
+  const copied = await copyText(cmd);
+  copiedCmd = {
+    cmd,
+    note: copied ? "Copied to clipboard!" : "Clipboard blocked — copy the command below:",
+  };
+  render();
 }
 
 function syncPolling(): void {
@@ -71,23 +148,12 @@ async function handleStart(): Promise<void> {
   formError = null;
   const m1 = resolvedModel(state.model1, state.model1Custom);
   const m2 = resolvedModel(state.model2, state.model2Custom);
-
-  if (state.mode !== "post_hoc") {
-    if (!m1 || !m2) { formError = "Please select both comparison models (no defaults are used)."; render(); return; }
-    if (m1 === m2) { formError = "Both models must be different."; render(); return; }
-    if (!state.prompt.trim()) { formError = "Please enter a task prompt."; render(); return; }
-    if (state.mode === "live_copy" && !state.targetPath.trim()) { formError = "Please specify a target file or directory path."; render(); return; }
-  } else if (!state.conv1 || !state.conv2 || state.conv1 === state.conv2) {
-    formError = "Please select two distinct conversations."; render(); return;
-  }
+  const err = validateForm(m1, m2);
+  if (err) { formError = err; render(); return; }
 
   const canMsg = Boolean(app.getHostCapabilities()?.message);
   if (!boot.lsConnected && canMsg) {
-    const cmd = state.mode === "live_copy"
-      ? `/model_duel Run with ${m1} (live) vs ${m2} (copy) on path "${state.targetPath}" using judge ${state.judgeModel}: ${state.prompt}`
-      : state.mode === "dispatch"
-        ? `/model_duel Run with ${m1} vs ${m2} using judge ${state.judgeModel}: ${state.prompt}`
-        : `/model_duel Compare ${state.conv1} and ${state.conv2} using judge ${state.judgeModel}`;
+    const cmd = buildChatCommand(state, m1, m2);
     await app.sendMessage({ role: "user", content: [{ type: "text", text: cmd }] });
     return;
   }
@@ -120,6 +186,10 @@ function wireEvents(): void {
 
   const startBtn = document.getElementById("btn-start");
   if (startBtn) startBtn.onclick = () => { void handleStart(); };
+  const copyBtn = document.getElementById("btn-copy");
+  if (copyBtn) copyBtn.onclick = () => { void handleCopyCommand(); };
+  const copiedBox = document.getElementById("copied-cmd-box") as HTMLTextAreaElement | null;
+  if (copiedBox) copiedBox.onclick = () => { copiedBox.select(); };
 
   const browseBtn = document.getElementById("btn-browse");
   if (browseBtn) browseBtn.onclick = async () => {
@@ -185,7 +255,7 @@ function render(): void {
         </p>
       </details>
     </div>
-    ${renderForm(boot, state, formError, canMsg)}
+    ${renderForm(boot, state, formError, canMsg, copiedCmd)}
     ${renderJobsAndResult(boot.jobs, activeJob, artifactView)}
   </div>${renderBrowseModal(browseState)}`;
   wireEvents();

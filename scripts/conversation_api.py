@@ -89,7 +89,9 @@ def archive_conversation(conv_id: str) -> None:
 
 def wait_until_idle(conv_ids: Sequence[str], poll_interval: float, timeout_seconds: int) -> None:
     """Poll until all given conversations reach RUN_STATE_IDLE."""
-    deadline = time.monotonic() + timeout_seconds
+    if timeout_seconds < 0:
+        raise ValueError("timeout_seconds must be >= 0 (0 = unlimited).")
+    deadline = time.monotonic() + timeout_seconds if timeout_seconds > 0 else None
     pending = list(conv_ids)
     while pending:
         still_running: list[str] = []
@@ -98,7 +100,7 @@ def wait_until_idle(conv_ids: Sequence[str], poll_interval: float, timeout_secon
                 still_running.append(cid)
         if not still_running:
             return
-        if time.monotonic() >= deadline:
+        if deadline is not None and time.monotonic() >= deadline:
             raise TimeoutError(f"Timed out waiting for conversations: {', '.join(still_running)}")
         pending = still_running
         time.sleep(poll_interval)

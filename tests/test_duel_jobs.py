@@ -10,6 +10,7 @@ from unittest import mock
 import unittest
 
 import duel_jobs
+from job_store import validate_job_params
 from local_discovery import browse_filesystem, list_recent_conversations
 from test_base import DuelTestCase
 
@@ -107,6 +108,22 @@ class TestDuelJobs(DuelTestCase):
             self.assertEqual(reloaded["report"], "Final Judge Report")
             self.assertEqual(reloaded["judge_conversation_id"], "j-1")
             self.assertEqual(run_out.is_dir(), True)
+
+    def test_validate_job_params_timeout(self) -> None:
+        base: dict[str, object] = {
+            "mode": "dispatch",
+            "model1": "gemini-4-neon-high",
+            "model2": "gemini-4-hydrogen-medium",
+            "prompt": "Compare outputs",
+        }
+        res_default = validate_job_params(dict(base))
+        self.assertEqual(res_default[4], 600)
+
+        res_zero = validate_job_params({**base, "timeout": 0})
+        self.assertEqual(res_zero[4], 0)
+
+        with self.assertRaises(ValueError):
+            validate_job_params({**base, "timeout": -5})
 
 
 if __name__ == "__main__":
