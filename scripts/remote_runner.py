@@ -6,30 +6,31 @@ from pathlib import Path
 
 from conversation_api import archive_conversation, create_conversation, wait_until_idle
 from duel_runner import run_prepare
-from file_duel import audit_copy_isolation, build_copy_prompt, prepare_file_sandbox
+from isolation_audit import audit_copy_isolation
+from path_duel import build_copy_prompt, prepare_path_sandbox
 from transcript_parser import parse_conversation
 
 
-def _resolve_file_mode(
+def _resolve_path_mode(
     m1: str,
     m2: str,
     base_prompt: str,
-    target_file: Path | None,
+    target_path: Path | None,
     live_model: str | None,
     out_dir: Path,
 ) -> tuple[str, str, tuple[Path, Path, Path] | None, int | None]:
-    if live_model is not None and target_file is None:
-        raise ValueError("--live-model requires --target-file.")
-    if target_file is None:
+    if live_model is not None and target_path is None:
+        raise ValueError("--live-model requires --target-path.")
+    if target_path is None:
         return base_prompt, base_prompt, None, None
     live = (live_model or "").strip()
     if not live or live not in (m1, m2):
-        raise ValueError("--live-model is required with --target-file and must match --model1 or --model2.")
+        raise ValueError("--live-model is required with --target-path and must match --model1 or --model2.")
 
-    baseline, copy_path = prepare_file_sandbox(target_file, out_dir)
+    baseline, copy_path = prepare_path_sandbox(target_path, out_dir)
     if live == m1:
-        return base_prompt, build_copy_prompt(base_prompt, target_file, copy_path), (baseline, target_file, copy_path), 1
-    return build_copy_prompt(base_prompt, target_file, copy_path), base_prompt, (baseline, copy_path, target_file), 0
+        return base_prompt, build_copy_prompt(base_prompt, target_path, copy_path), (baseline, target_path, copy_path), 1
+    return build_copy_prompt(base_prompt, target_path, copy_path), base_prompt, (baseline, copy_path, target_path), 0
 
 
 def run_dispatch(
@@ -44,7 +45,7 @@ def run_dispatch(
     timeout: int,
     archive: bool,
     brain_root: Path | None,
-    target_file: Path | None = None,
+    target_path: Path | None = None,
     live_model: str | None = None,
 ) -> dict[str, object]:
     """Run the same prompt separately on two explicitly chosen models."""
@@ -57,11 +58,11 @@ def run_dispatch(
     base_prompt = prompt.strip()
     if not base_prompt:
         raise ValueError("The task prompt (--prompt) must not be empty.")
-    if target_file is not None and (dir1 is not None or dir2 is not None):
-        raise ValueError("Cannot combine --target-file with --dir1/--dir2.")
+    if target_path is not None and (dir1 is not None or dir2 is not None):
+        raise ValueError("Cannot combine --target-path with --dir1/--dir2.")
 
-    p1, p2, file_triple, copy_idx = _resolve_file_mode(
-        m1, m2, base_prompt, target_file, live_model, out_dir
+    p1, p2, path_triple, copy_idx = _resolve_path_mode(
+        m1, m2, base_prompt, target_path, live_model, out_dir
     )
     if dir1 is not None and dir2 is not None:
         dir1.mkdir(parents=True, exist_ok=True)
@@ -74,11 +75,11 @@ def run_dispatch(
     wait_until_idle((c1, c2), poll_interval, timeout)
 
     violations: tuple[str, ...] = ()
-    if target_file is not None and copy_idx is not None:
-        violations = audit_copy_isolation((c1, c2)[copy_idx], target_file, brain_root)
+    if target_path is not None and copy_idx is not None:
+        violations = audit_copy_isolation((c1, c2)[copy_idx], target_path, brain_root)
 
     summary = run_prepare(
-        c1, c2, dir1, dir2, judge_model, out_dir, False, brain_root, file_triple, violations
+        c1, c2, dir1, dir2, judge_model, out_dir, False, brain_root, path_triple, violations
     )
     if archive:
         archive_conversation(c1)

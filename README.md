@@ -6,7 +6,7 @@ An Antigravity plugin for **isolated, blind A/B model comparison** with a two-st
 
 - **Post-Hoc Comparison (`prepare`):** Compares two already completed conversations using their local transcripts (`transcript.jsonl` / `transcript_full.jsonl`).
 - **Optional Directory Diff (`--dir1`, `--dir2`):** Compares file outputs across two separate target directories as an anonymized unified diff (no `git worktree` needed).
-- **Live-vs.-Copy Single-File Mode (`--target-file`, `--live-model`):** Snapshots a baseline and working copy before dispatch so the stronger (`live`) model edits the real file while the weaker (`copy`) model works only on an isolated copy; audits transcript tool calls for violations and sends symmetric baseline diffs to the blind judge. Also available post-hoc via `--baseline-file`, `--file1`, and `--file2`.
+- **Live-vs.-Copy Path Mode (`--target-path`, `--live-model`):** Snapshots a baseline and working copy for either a **single file** or an **entire directory tree** (skipping `.git`, `node_modules`, `__pycache__`, etc.) before dispatch so the stronger (`live`) model edits the real path while the weaker (`copy`) model works only on an isolated copy; audits transcript tool calls for violations and sends symmetric baseline diffs to the blind judge. Also available post-hoc via `--baseline-path`, `--path1`, and `--path2`.
 - **Direct Dispatch (`dispatch`):** Optionally starts the same prompt in two separate conversations on two **explicitly chosen** models via `ConversationService/CreateConversation`.
 - **Two-Stage Blind Judging:**
   1. **Stage 1 (Strictly Blind):** Evaluates `blind_packet.md` (randomized A/B assignment, redacted model names/IDs/paths) and writes `blind_verdict.md`.
@@ -49,7 +49,7 @@ Direct dispatch on two explicitly chosen models:
 /model_duel Run with gemini-4-hydrogen-medium vs gemini-4-neon-high: Write a robust CSV parser in Python
 ```
 
-Live-vs.-Copy single-file comparison:
+Live-vs.-Copy comparison on a file or directory tree:
 ```text
-/model_duel Run with gemini-4-neon-high (live) vs gemini-4-hydrogen-medium (copy) on file "path/to/AGENTS.md": <Task>
+/model_duel Run with gemini-4-neon-high (live) vs gemini-4-hydrogen-medium (copy) on path "path/to/file_or_dir": <Task>
 ```

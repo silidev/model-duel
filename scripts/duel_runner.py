@@ -8,7 +8,7 @@ from pathlib import Path
 from blind_sanitizer import assign_blind_slots
 from dir_diff import compare_directories
 from duel_formatter import build_blind_packet, build_reveal_key, write_duel_artifacts
-from file_duel import diff_files_against_baseline
+from path_duel import diff_paths_against_baseline
 from transcript_parser import detect_active_model, parse_conversation
 
 
@@ -24,21 +24,21 @@ def validate_dirs(dir1: str | None, dir2: str | None) -> tuple[Path | None, Path
     return p1, p2
 
 
-def validate_file_triple(
+def validate_path_triple(
     baseline: str | None,
-    file1: str | None,
-    file2: str | None,
+    path1: str | None,
+    path2: str | None,
 ) -> tuple[Path, Path, Path] | None:
-    """Validate baseline/file1/file2 arguments for single-file comparison."""
-    values = (baseline, file1, file2)
+    """Validate baseline/path1/path2 arguments for Live-vs-Copy path comparison."""
+    values = (baseline, path1, path2)
     if all(v is None for v in values):
         return None
     if any(v is None for v in values):
-        raise ValueError("Provide all three of --baseline-file, --file1, and --file2, or none.")
-    assert baseline is not None and file1 is not None and file2 is not None
-    p1, p2 = Path(file1), Path(file2)
+        raise ValueError("Provide all three of --baseline-path, --path1, and --path2, or none.")
+    assert baseline is not None and path1 is not None and path2 is not None
+    p1, p2 = Path(path1), Path(path2)
     if p1.resolve() == p2.resolve():
-        raise ValueError("--file1 and --file2 must be distinct files.")
+        raise ValueError("--path1 and --path2 must be distinct paths.")
     return Path(baseline), p1, p2
 
 
@@ -51,14 +51,14 @@ def run_prepare(
     out_dir: Path,
     allow_same_model: bool,
     brain_root: Path | None,
-    file_triple: tuple[Path, Path, Path] | None = None,
+    path_triple: tuple[Path, Path, Path] | None = None,
     isolation_violations: tuple[str, ...] = (),
 ) -> dict[str, object]:
     """Prepare blind_packet.md and reveal_key.json from two existing conversations."""
     if conv1_id == conv2_id:
         raise ValueError("Both conversation IDs must be distinct.")
-    if (dir1 is not None or dir2 is not None) and file_triple is not None:
-        raise ValueError("Cannot combine --dir1/--dir2 with single-file comparison.")
+    if (dir1 is not None or dir2 is not None) and path_triple is not None:
+        raise ValueError("Cannot combine --dir1/--dir2 with --baseline-path/--path1/--path2.")
 
     conv1 = parse_conversation(conv1_id, brain_root)
     conv2 = parse_conversation(conv2_id, brain_root)
@@ -68,9 +68,9 @@ def run_prepare(
             "Pass --allow-same-model if this was intentional."
         )
 
-    f1 = file_triple[1] if file_triple is not None else None
-    f2 = file_triple[2] if file_triple is not None else None
-    assignment = assign_blind_slots(conv1, conv2, dir1, dir2, file1=f1, file2=f2)
+    p1 = path_triple[1] if path_triple is not None else None
+    p2 = path_triple[2] if path_triple is not None else None
+    assignment = assign_blind_slots(conv1, conv2, dir1, dir2, path1=p1, path2=p2)
 
     diff_text: str | None = None
     diff_heading = "Directory Comparison (Directory A vs. Directory B)"
@@ -79,15 +79,15 @@ def run_prepare(
 
     if assignment.slot_a.directory is not None and assignment.slot_b.directory is not None:
         diff_text = compare_directories(assignment.slot_a.directory, assignment.slot_b.directory)
-    elif file_triple is not None:
-        base_file = file_triple[0]
-        sa_file, sb_file = assignment.slot_a.file_path, assignment.slot_b.file_path
-        assert sa_file is not None and sb_file is not None
-        diff_text = diff_files_against_baseline(base_file, sa_file, sb_file)
-        diff_heading = "File Diff Comparison (Candidate A vs. Candidate B against Baseline)"
-        extra_paths = file_triple
+    elif path_triple is not None:
+        base_path = path_triple[0]
+        sa_path, sb_path = assignment.slot_a.target_path, assignment.slot_b.target_path
+        assert sa_path is not None and sb_path is not None
+        diff_text = diff_paths_against_baseline(base_path, sa_path, sb_path)
+        diff_heading = "Path Diff Comparison (Candidate A vs. Candidate B against Baseline)"
+        extra_paths = path_triple
         extra_reveal = {
-            "baseline_file": str(base_file.resolve()),
+            "baseline_path": str(base_path.resolve()),
             "copy_isolation_violations": list(isolation_violations),
         }
 

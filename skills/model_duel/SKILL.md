@@ -3,8 +3,9 @@ name: model_duel
 description: >-
   Compares the results of two different models in strict isolation and blind
   judging (post-hoc across two conversations with optional directories or
-  baseline/file diffs, or via direct dispatch including live-vs-copy single-file
-  editing) and evaluates whether the stronger model is worth using.
+  baseline/path diffs, or via direct dispatch including live-vs-copy
+  file or directory-tree editing) and evaluates whether the stronger model is
+  worth using.
 disable-model-invocation: true
 ---
 
@@ -27,11 +28,12 @@ First determine which mode the user requested:
 The user references **two completed conversations** (via `@[conversation:...]`
 with conversation IDs in metadata, or directly as IDs), plus optionally either:
 - **two separate output directories**, or
-- **a single-file triple** (`--baseline-file`, `--file1`, `--file2`).
+- **a path triple** (`--baseline-path`, `--path1`, `--path2` — either all three
+  are files or all three are directory trees).
 
 - Missing one or both conversation IDs → **abort immediately with a clear
   error message** explaining what is missing.
-- Only *one* directory specified, or incomplete file-triple flags → **abort
+- Only *one* directory specified, or incomplete path-triple flags → **abort
   immediately with an error**.
 
 ### Mode B: Direct Dispatch to Two Models
@@ -45,21 +47,23 @@ The user asks the command to run the task directly on two separate models.
 - If the task produces directory outputs, two distinct target directories may
   optionally be provided.
 
-### Mode C: Single-File Live-vs.-Copy Comparison
-The user wants to test a task that edits **one specific existing file** (e.g. a
-shared rule or config file) where the stronger model edits the **live** file
-directly and the weaker model works on an isolated **copy**.
+### Mode C: Live-vs.-Copy Path Comparison (File or Directory Tree)
+The user wants to test a task that edits **an existing file or an entire
+directory tree** where the stronger model edits the **live** path directly and
+the weaker model works on an isolated **copy**.
 
-- **Direct dispatch:** The user **must** explicitly specify `--target-file`
-  and `--live-model` (matching either `--model1` or `--model2`), in addition
-  to both models and the task prompt. Missing `--live-model` or combining with
-  `--dir1`/`--dir2` → **abort immediately with an error**.
-- Before starting either conversation, `model_duel.py` saves a baseline
-  snapshot and a working copy under `<out_dir>/file_sandbox/`, injects an
-  isolation directive into the copy model's prompt, audits the copy run's
-  transcript tool calls afterward, and builds symmetric baseline diffs for
-  Candidate A and Candidate B.
-- **Post-hoc:** Also supported via `prepare --baseline-file <base> --file1 <f1> --file2 <f2>`.
+- **Direct dispatch:** The user **must** explicitly specify `--target-path`
+  (file or directory tree) and `--live-model` (matching either `--model1` or
+  `--model2`), in addition to both models and the task prompt. Missing
+  `--live-model` or combining with `--dir1`/`--dir2` → **abort immediately with
+  an error**.
+- Before starting either conversation, `model_duel.py` creates a baseline
+  snapshot and a working copy under `<out_dir>/path_sandbox/` (for directory
+  trees, noisy directories like `.git`, `node_modules`, and `__pycache__` are
+  excluded), injects an isolation directive into the copy model's prompt, audits
+  the copy run's transcript tool calls afterward, and builds symmetric baseline
+  diffs for Candidate A and Candidate B.
+- **Post-hoc:** Also supported via `prepare --baseline-path <base> --path1 <p1> --path2 <p2>`.
 
 ### Judge Model
 - Default is `DEFAULT_JUDGE_MODEL` at the top of `scripts/model_duel.py`
@@ -79,9 +83,9 @@ Create a unique scratch directory:
     --conv1 "<id1>" --conv2 "<id2>" `
     --out-dir "<out_dir>"
   ```
-  *(Pass `--dir1 "<path1>" --dir2 "<path2>"` for directories, or
-  `--baseline-file "<base>" --file1 "<f1>" --file2 "<f2>"` for a single file.
-  Only pass `--allow-same-model` if explicitly requested.)*
+  *(Pass `--dir1 "<path1>" --dir2 "<path2>"` for separate directories, or
+  `--baseline-path "<base>" --path1 "<p1>" --path2 "<p2>"` for a file or
+  directory-tree triple. Only pass `--allow-same-model` if explicitly requested.)*
 
 - **Mode B / C (`dispatch`):**
   ```powershell
@@ -90,7 +94,7 @@ Create a unique scratch directory:
     --prompt "<task>" `
     --out-dir "<out_dir>"
   ```
-  *(Pass `--dir1` + `--dir2` for separate directories, OR `--target-file "<path>" --live-model "<live_model>"` for Live-vs.-Copy single-file mode; optionally `--archive`.)*
+  *(Pass `--dir1` + `--dir2` for separate directories, OR `--target-path "<path>" --live-model "<live_model>"` for Live-vs.-Copy mode; optionally `--archive`.)*
 
 The script validates inputs, redacts model names/IDs/paths (and strips any
 copy-isolation tags), randomly assigns Candidate A / B, and outputs **only**

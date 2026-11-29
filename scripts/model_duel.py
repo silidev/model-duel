@@ -8,7 +8,7 @@ from pathlib import Path
 import sys
 from typing import Sequence
 
-from duel_runner import run_prepare, validate_dirs, validate_file_triple
+from duel_runner import run_prepare, validate_dirs, validate_path_triple
 from remote_runner import run_dispatch, run_judge
 
 # ==============================================================================
@@ -31,9 +31,9 @@ def _build_parser() -> argparse.ArgumentParser:
     prep.add_argument("--conv2", required=True)
     prep.add_argument("--dir1", default=None)
     prep.add_argument("--dir2", default=None)
-    prep.add_argument("--baseline-file", default=None)
-    prep.add_argument("--file1", default=None)
-    prep.add_argument("--file2", default=None)
+    prep.add_argument("--baseline-path", default=None)
+    prep.add_argument("--path1", default=None)
+    prep.add_argument("--path2", default=None)
     prep.add_argument("--judge-model", default=DEFAULT_JUDGE_MODEL)
     prep.add_argument("--out-dir", required=True)
     prep.add_argument("--allow-same-model", action="store_true")
@@ -45,7 +45,7 @@ def _build_parser() -> argparse.ArgumentParser:
     disp.add_argument("--prompt", required=True)
     disp.add_argument("--dir1", default=None)
     disp.add_argument("--dir2", default=None)
-    disp.add_argument("--target-file", default=None)
+    disp.add_argument("--target-path", default=None)
     disp.add_argument("--live-model", default=None)
     disp.add_argument("--judge-model", default=DEFAULT_JUDGE_MODEL)
     disp.add_argument("--out-dir", required=True)
@@ -69,14 +69,14 @@ def main(argv: Sequence[str] | None = None) -> int:
     try:
         if args.command == "prepare":
             d1, d2 = validate_dirs(args.dir1, args.dir2)
-            triple = validate_file_triple(args.baseline_file, args.file1, args.file2)
+            triple = validate_path_triple(args.baseline_path, args.path1, args.path2)
             out = run_prepare(
                 args.conv1, args.conv2, d1, d2, args.judge_model,
                 Path(args.out_dir), bool(args.allow_same_model), brain, triple,
             )
         elif args.command == "dispatch":
             d1, d2 = validate_dirs(args.dir1, args.dir2)
-            target = Path(args.target_file) if args.target_file else None
+            target = Path(args.target_path) if args.target_path else None
             out = run_dispatch(
                 args.model1, args.model2, args.prompt, d1, d2, args.judge_model,
                 Path(args.out_dir), POLL_INTERVAL_SECONDS, int(args.timeout),

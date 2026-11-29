@@ -123,16 +123,16 @@ class TestModelDuelCli(DuelTestCase):
             self.assertEqual((out / "blind_packet.md").is_file(), True)
             self.assertEqual((out / "reveal_key.json").is_file(), True)
 
-    def test_dispatch_target_file_validation_errors(self) -> None:
+    def test_dispatch_target_path_validation_errors(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             target = root / "rules.md"
             target.write_text("base\n", encoding="utf-8")
 
             cases = [
-                (["--target-file", str(target)], "--live-model is required"),
-                (["--target-file", str(target), "--live-model", "other-model"], "must match"),
-                (["--target-file", str(target), "--live-model", "m2", "--dir1", str(root / "a"), "--dir2", str(root / "b")], "Cannot combine"),
+                (["--target-path", str(target)], "--live-model is required"),
+                (["--target-path", str(target), "--live-model", "other-model"], "must match"),
+                (["--target-path", str(target), "--live-model", "m2", "--dir1", str(root / "a"), "--dir2", str(root / "b")], "Cannot combine"),
             ]
             for extra, expected in cases:
                 stderr = io.StringIO()
@@ -144,25 +144,26 @@ class TestModelDuelCli(DuelTestCase):
                 self.assertEqual(code, 2)
                 self.assertIn(expected, stderr.getvalue())
 
-    def test_dispatch_live_vs_copy_end_to_end(self) -> None:
+    def test_dispatch_live_vs_copy_directory_tree_end_to_end(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             brain, out = root / "brain", root / "out"
-            target = root / "my_rules_file.md"
-            target.write_text("# Rules\n", encoding="utf-8")
+            target_dir = root / "my_secret_pkg"
+            (target_dir / "nested").mkdir(parents=True)
+            (target_dir / "nested" / "app.py").write_text("val = 1\n", encoding="utf-8")
             captured_prompts: list[str] = []
 
             def fake_create(model: str, prompt: str, title: str, tags: tuple[str, ...]) -> str:
                 captured_prompts.append(prompt)
                 if model == "gemini-4-neon-high":
-                    target.write_text("# Rules\n- Live edit\n", encoding="utf-8")
-                    self._seed_conv(brain, "live-1", model, "Updated live file", prompt)
+                    (target_dir / "nested" / "app.py").write_text("val = 2\n", encoding="utf-8")
+                    self._seed_conv(brain, "live-1", model, "Updated live tree", prompt)
                     return "live-1"
-                copy_file = out / "file_sandbox" / "copy_my_rules_file.md"
-                copy_file.write_text("# Rules\n- Copy edit\n", encoding="utf-8")
+                copy_app = out / "path_sandbox" / "copy_my_secret_pkg" / "nested" / "app.py"
+                copy_app.write_text("val = 3\n", encoding="utf-8")
                 self._seed_conv(
-                    brain, "copy-1", model, "Updated copy", prompt,
-                    tool_calls=[{"name": "edit_file", "args": {"Path": str(target)}}],
+                    brain, "copy-1", model, "Updated copy tree", prompt,
+                    tool_calls=[{"name": "edit_file", "args": {"Path": str(target_dir / "nested" / "app.py")}}],
                 )
                 return "copy-1"
 
@@ -172,40 +173,42 @@ class TestModelDuelCli(DuelTestCase):
                     with contextlib.redirect_stdout(stdout):
                         code = model_duel.main([
                             "dispatch", "--model1", "gemini-4-neon-high", "--model2", "gemini-4-hydrogen-medium",
-                            "--live-model", "gemini-4-neon-high", "--target-file", str(target),
-                            "--prompt", "Add a rule", "--out-dir", str(out), "--brain-root", str(brain),
+                            "--live-model", "gemini-4-neon-high", "--target-path", str(target_dir),
+                            "--prompt", "Update val", "--out-dir", str(out), "--brain-root", str(brain),
                         ])
             self.assertEqual(code, 0)
             self.assertEqual(len(captured_prompts), 2)
             self.assertNotIn("ISOLATION RULE", captured_prompts[0])
-            self.assertIn("ISOLATION RULE", captured_prompts[1])
+            self.assertIn("isolated directory copy", captured_prompts[1])
 
             packet = (out / "blind_packet.md").read_text(encoding="utf-8")
-            self.assertIn("File Diff Comparison", packet)
-            self.assertIn("+ - Live edit".replace(" ", ""), packet.replace(" ", ""))
+            self.assertIn("Path Diff Comparison", packet)
+            self.assertIn("nested/app.py", packet)
             self.assertNotIn("ISOLATION RULE", packet)
-            self.assertNotIn("my_rules_file.md", packet)
+            self.assertNotIn("my_secret_pkg", packet)
             self.assertNotIn("copy_isolation_violations", packet)
 
             reveal = json.loads((out / "reveal_key.json").read_text(encoding="utf-8"))
             self.assertEqual(len(reveal["copy_isolation_violations"]), 1)
 
-    def test_prepare_post_hoc_file_triple_and_validation(self) -> None:
+    def test_prepare_post_hoc_path_triple_dir_and_validation(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             brain, out = root / "brain", root / "out"
             self._seed_conv(brain, "c1", "m1", "ans1")
             self._seed_conv(brain, "c2", "m2", "ans2")
-            base, f1, f2 = root / "b.txt", root / "f1.txt", root / "f2.txt"
-            base.write_text("a\n", encoding="utf-8")
-            f1.write_text("a\nb\n", encoding="utf-8")
-            f2.write_text("a\nc\n", encoding="utf-8")
+            base, p1, p2 = root / "base_d", root / "d1", root / "d2"
+            for d in (base, p1, p2):
+                d.mkdir()
+                (d / "f.txt").write_text("a\n", encoding="utf-8")
+            (p1 / "f.txt").write_text("a\nb\n", encoding="utf-8")
+            (p2 / "f.txt").write_text("a\nc\n", encoding="utf-8")
 
             stderr = io.StringIO()
             with contextlib.redirect_stderr(stderr):
                 bad = model_duel.main([
                     "prepare", "--conv1", "c1", "--conv2", "c2",
-                    "--baseline-file", str(base), "--out-dir", str(out), "--brain-root", str(brain),
+                    "--baseline-path", str(base), "--out-dir", str(out), "--brain-root", str(brain),
                 ])
             self.assertEqual(bad, 2)
             self.assertIn("all three", stderr.getvalue())
@@ -214,11 +217,11 @@ class TestModelDuelCli(DuelTestCase):
             with contextlib.redirect_stdout(stdout):
                 ok = model_duel.main([
                     "prepare", "--conv1", "c1", "--conv2", "c2",
-                    "--baseline-file", str(base), "--file1", str(f1), "--file2", str(f2),
+                    "--baseline-path", str(base), "--path1", str(p1), "--path2", str(p2),
                     "--out-dir", str(out), "--brain-root", str(brain),
                 ])
             self.assertEqual(ok, 0)
-            self.assertIn("File Diff Comparison", (out / "blind_packet.md").read_text(encoding="utf-8"))
+            self.assertIn("Path Diff Comparison", (out / "blind_packet.md").read_text(encoding="utf-8"))
 
 
 if __name__ == "__main__":

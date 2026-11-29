@@ -33,7 +33,7 @@ class BlindSlot:
     label: str
     conversation: ConversationData
     directory: Path | None
-    file_path: Path | None = None
+    target_path: Path | None = None
 
 
 @dataclass(frozen=True)
@@ -92,19 +92,19 @@ def assign_blind_slots(
     dir1: Path | None,
     dir2: Path | None,
     swap: bool | None = None,
-    file1: Path | None = None,
-    file2: Path | None = None,
+    path1: Path | None = None,
+    path2: Path | None = None,
 ) -> BlindAssignment:
     """Assign both conversations to A/B randomly (or deterministically in tests)."""
     do_swap = secrets.choice((False, True)) if swap is None else swap
     if do_swap:
         return BlindAssignment(
-            slot_a=BlindSlot("A", conv2, dir2, file2),
-            slot_b=BlindSlot("B", conv1, dir1, file1),
+            slot_a=BlindSlot("A", conv2, dir2, path2),
+            slot_b=BlindSlot("B", conv1, dir1, path1),
             swapped=True,
         )
     return BlindAssignment(
-        slot_a=BlindSlot("A", conv1, dir1, file1),
-        slot_b=BlindSlot("B", conv2, dir2, file2),
+        slot_a=BlindSlot("A", conv1, dir1, path1),
+        slot_b=BlindSlot("B", conv2, dir2, path2),
         swapped=False,
     )

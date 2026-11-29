@@ -28,7 +28,7 @@ def _slot_reveal_dict(slot: BlindSlot) -> dict[str, object]:
         "primary_model": conv.primary_model,
         "models_used": list(conv.models_used),
         "directory": str(slot.directory.resolve()) if slot.directory is not None else None,
-        "file": str(slot.file_path.resolve()) if slot.file_path is not None else None,
+        "target_path": str(slot.target_path.resolve()) if slot.target_path is not None else None,
         "stats": {
             "input_tokens": stats.input_tokens,
             "cache_read_tokens": stats.cache_read_tokens,
