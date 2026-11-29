@@ -3,6 +3,13 @@
   "displayName": "Model Duel",
   "description": "Compares two different models in strict isolation and blind judging on the same task, and evaluates whether the stronger model is worth the cost.",
   "version": "1.0.0",
+  "author": {
+    "name": "Helge Tobias Kosuch",
+    "url": "https://github.com/silidev"
+  },
+  "homepage": "https://github.com/silidev/model-duel",
+  "repository": "https://github.com/silidev/model-duel",
+  "logo": "assets/logo.svg",
   "suggestedPrompts": [
     "/model_duel Compare two conversations blindly",
     "/model_duel Compare two conversations including their output directories",

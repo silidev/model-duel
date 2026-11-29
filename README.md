@@ -21,7 +21,13 @@ An Antigravity plugin for **isolated, blind A/B model comparison** with a two-st
 
 ## Installation
 
-Register the plugin directory in `~/.gemini/config/plugins.json`:
+Install directly from GitHub via the Antigravity CLI:
+
+```bash
+agy plugin install https://github.com/silidev/model-duel
+```
+
+Or register a local checkout in `~/.gemini/config/plugins.json`:
 
 ```json
 {
