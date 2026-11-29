@@ -1,0 +1,11 @@
+{
+  "name": "model-duell",
+  "displayName": "Model Duell",
+  "description": "Vergleicht zwei verschiedene Modelle getrennt und blind bei derselben Aufgabe und bewertet, ob sich das bessere Modell lohnt.",
+  "version": "1.0.0",
+  "suggestedPrompts": [
+    "/model_duell Vergleiche zwei Konversationen blind miteinander",
+    "/model_duell Vergleiche zwei Konversationen inkl. ihrer Ausgabe-Verzeichnisse",
+    "/model_duell Starte eine Aufgabe getrennt auf zwei Modellen und vergleiche sie"
+  ]
+}
