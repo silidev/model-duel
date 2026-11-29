@@ -4,6 +4,7 @@ An Antigravity plugin for **isolated, blind A/B model comparison** with a two-st
 
 ## Features
 
+- **Native Antigravity MCP App UI (`open_model_duel`):** Open directly from Antigravity's side pane (`+` → **Model Duel**), the left sidebar (**Model Duel**), or by asking the agent to open Model Duel. Features an interactive 3-mode form (Live-vs-Copy Path, Text/No Path, Post-Hoc Compare), path browser modal, configurable Judge Model, live progress polling, and rendered metrics/verdicts.
 - **Post-Hoc Comparison (`prepare`):** Compares two already completed conversations using their local transcripts (`transcript.jsonl` / `transcript_full.jsonl`).
 - **Optional Directory Diff (`--dir1`, `--dir2`):** Compares file outputs across two separate target directories as an anonymized unified diff (no `git worktree` needed).
 - **Live-vs.-Copy Path Mode (`--target-path`, `--live-model`):** Snapshots a baseline and working copy for either a **single file** or an **entire directory tree** (skipping `.git`, `node_modules`, `__pycache__`, etc.) before dispatch so the stronger (`live`) model edits the real path while the weaker (`copy`) model works only on an isolated copy; audits transcript tool calls for violations and sends symmetric baseline diffs to the blind judge. Also available post-hoc via `--baseline-path`, `--path1`, and `--path2`.

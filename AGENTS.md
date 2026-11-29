@@ -16,7 +16,12 @@ Non-obvious technical notes for maintaining and extending this plugin:
    - The copy-run prompt wraps its isolation rules in `<!-- MODEL_DUEL_ISOLATION_START --> ... <!-- MODEL_DUEL_ISOLATION_END -->`, which `blind_sanitizer.clean_prompt()` strips so Candidate A and B prompts stay identical in `blind_packet.md`.
    - `copy_isolation_violations` is intentionally stored only in `reveal_key.json` (and stdout summary), never in `blind_packet.md`, so the Stage 1 judge cannot infer which candidate ran in copy mode.
 
-4. **Design Boundaries:**
+4. **MCP App UI (`ui/` & `scripts/mcp_server.py`):**
+   - `mcp_config.json` launches `scripts/mcp_server.py` over stdio using `${PLUGIN_ROOT}` and `${PLUGIN_DATA}`.
+   - To rebuild `ui/dist/app.html` after editing files under `ui/src/`, run `npm run build` inside `ui/` (requires `npm install` once; `ui/dist/app.html` is committed so end users need no Node build step).
+   - For fast UI iteration without restarting, set `MODEL_DUEL_APP_HTML` in the server environment to point directly at a rebuilt `app.html`.
+
+5. **Design Boundaries:**
    - Never add default comparison models; both comparison models must be explicitly provided.
    - `DEFAULT_JUDGE_MODEL` lives at the very top of `scripts/model_duel.py`.
    - Keep all Python modules under `scripts/` under 5 KB; unit tests in `tests/` inherit from `DuelTestCase` (logging test function, file name, and full path on failure) and mock HTTP/filesystem calls.

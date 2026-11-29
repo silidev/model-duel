@@ -16,7 +16,8 @@ to eliminate prestige and position bias, then evaluates whether the stronger
 or more expensive model is worth using for this type of task.
 
 Locate the CLI runner relative to this skill file (`../../scripts/model_duel.py`,
-i.e. `<plugin-dir>/scripts/model_duel.py`).
+i.e. `<plugin-dir>/scripts/model_duel.py`). If the user wants the interactive
+GUI instead of a chat run, call the `open_model_duel` MCP tool.
 
 ---
 

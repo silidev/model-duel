@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "model-duel": {
+      "command": "python",
+      "args": [
+        "${PLUGIN_ROOT}/scripts/mcp_server.py",
+        "--data-dir=${PLUGIN_DATA}"
+      ]
+    }
+  }
+}
