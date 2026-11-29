@@ -2,9 +2,9 @@
 name: model_duel
 description: >-
   Compares the results of two different models in strict isolation and blind
-  judging (post-hoc across two conversations with optional directories, or via
-  direct dispatch to two explicitly chosen models) and evaluates whether the
-  stronger model is worth using for the task.
+  judging (post-hoc across two conversations with optional directories or
+  baseline/file diffs, or via direct dispatch including live-vs-copy single-file
+  editing) and evaluates whether the stronger model is worth using.
 disable-model-invocation: true
 ---
 
@@ -25,13 +25,14 @@ First determine which mode the user requested:
 
 ### Mode A: Post-Hoc Comparison (Default, Recommended)
 The user references **two completed conversations** (via `@[conversation:...]`
-with conversation IDs in metadata, or directly as IDs) and optionally **two
-separate output directories**.
+with conversation IDs in metadata, or directly as IDs), plus optionally either:
+- **two separate output directories**, or
+- **a single-file triple** (`--baseline-file`, `--file1`, `--file2`).
 
 - Missing one or both conversation IDs → **abort immediately with a clear
   error message** explaining what is missing.
-- Only *one* directory specified → **abort immediately with an error**
-  (provide either two distinct directories or none).
+- Only *one* directory specified, or incomplete file-triple flags → **abort
+  immediately with an error**.
 
 ### Mode B: Direct Dispatch to Two Models
 The user asks the command to run the task directly on two separate models.
@@ -41,8 +42,24 @@ The user asks the command to run the task directly on two separate models.
 - Missing either model, identical models, or missing task prompt → **abort
   immediately with a clear error message** and never silently fall back to
   default models.
-- If the task produces files, two distinct target directories may optionally be
-  provided.
+- If the task produces directory outputs, two distinct target directories may
+  optionally be provided.
+
+### Mode C: Single-File Live-vs.-Copy Comparison
+The user wants to test a task that edits **one specific existing file** (e.g. a
+shared rule or config file) where the stronger model edits the **live** file
+directly and the weaker model works on an isolated **copy**.
+
+- **Direct dispatch:** The user **must** explicitly specify `--target-file`
+  and `--live-model` (matching either `--model1` or `--model2`), in addition
+  to both models and the task prompt. Missing `--live-model` or combining with
+  `--dir1`/`--dir2` → **abort immediately with an error**.
+- Before starting either conversation, `model_duel.py` saves a baseline
+  snapshot and a working copy under `<out_dir>/file_sandbox/`, injects an
+  isolation directive into the copy model's prompt, audits the copy run's
+  transcript tool calls afterward, and builds symmetric baseline diffs for
+  Candidate A and Candidate B.
+- **Post-hoc:** Also supported via `prepare --baseline-file <base> --file1 <f1> --file2 <f2>`.
 
 ### Judge Model
 - Default is `DEFAULT_JUDGE_MODEL` at the top of `scripts/model_duel.py`
@@ -62,22 +79,23 @@ Create a unique scratch directory:
     --conv1 "<id1>" --conv2 "<id2>" `
     --out-dir "<out_dir>"
   ```
-  *(Pass `--dir1 "<path1>" --dir2 "<path2>"` when two directories are given. Only
-  pass `--allow-same-model` if the user explicitly wants to compare two runs
-  of the same model.)*
+  *(Pass `--dir1 "<path1>" --dir2 "<path2>"` for directories, or
+  `--baseline-file "<base>" --file1 "<f1>" --file2 "<f2>"` for a single file.
+  Only pass `--allow-same-model` if explicitly requested.)*
 
-- **Mode B (`dispatch`):**
+- **Mode B / C (`dispatch`):**
   ```powershell
   python "<plugin-dir>/scripts/model_duel.py" dispatch `
     --model1 "<model1>" --model2 "<model2>" `
     --prompt "<task>" `
     --out-dir "<out_dir>"
   ```
-  *(Optionally pass `--dir1 "<path1>" --dir2 "<path2>"` and `--archive`.)*
+  *(Pass `--dir1` + `--dir2` for separate directories, OR `--target-file "<path>" --live-model "<live_model>"` for Live-vs.-Copy single-file mode; optionally `--archive`.)*
 
-The script validates inputs, redacts model names/IDs/paths, randomly assigns
-Candidate A / B, and outputs **only** safe paths (`blind_packet`, `reveal_key`)
-plus `judge_model` and `caller_matches_judge`.
+The script validates inputs, redacts model names/IDs/paths (and strips any
+copy-isolation tags), randomly assigns Candidate A / B, and outputs **only**
+safe paths (`blind_packet`, `reveal_key`) plus `judge_model` and
+`caller_matches_judge`.
 
 ---
 
@@ -130,7 +148,9 @@ Only **after** `blind_verdict.md` has been written:
 1. Read `<out_dir>/reveal_key.json` with `read_file`.
 2. Map Candidate A and Candidate B to the real models **without** revising the
    blind verdict from Stage 1.
-3. Present a concise report:
+3. If `copy_isolation_violations` is present and non-empty in `reveal_key.json`,
+   report those violations prominently in the final output.
+4. Present a concise report:
    - **Traffic-Light Verdict:**
      - `✅ Stronger model clearly worth it`
      - `🟡 Marginal gain – cheaper model is usually enough`

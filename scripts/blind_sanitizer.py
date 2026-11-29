@@ -13,6 +13,7 @@ from transcript_parser import ConversationData
 _TAG_BLOCKS: tuple[re.Pattern[str], ...] = (
     re.compile(r"<USER_SETTINGS_CHANGE>.*?</USER_SETTINGS_CHANGE>", re.DOTALL),
     re.compile(r"<ADDITIONAL_METADATA>.*?</ADDITIONAL_METADATA>", re.DOTALL),
+    re.compile(r"<!-- MODEL_DUEL_ISOLATION_START -->.*?<!-- MODEL_DUEL_ISOLATION_END -->", re.DOTALL),
 )
 _USER_REQ_OPEN = re.compile(r"<USER_REQUEST>\s*")
 _USER_REQ_CLOSE = re.compile(r"\s*</USER_REQUEST>")
@@ -32,6 +33,7 @@ class BlindSlot:
     label: str
     conversation: ConversationData
     directory: Path | None
+    file_path: Path | None = None
 
 
 @dataclass(frozen=True)
@@ -44,7 +46,7 @@ class BlindAssignment:
 
 
 def clean_prompt(raw: str) -> str:
-    """Strip internal metadata and settings blocks from a user prompt."""
+    """Strip internal metadata, settings, and isolation blocks from a prompt."""
     text = raw
     for pattern in _TAG_BLOCKS:
         text = pattern.sub("", text)
@@ -54,7 +56,7 @@ def clean_prompt(raw: str) -> str:
 
 
 def sanitize_text(text: str, extra_secrets: Sequence[str]) -> str:
-    """Redact model names, conversation IDs, and identifying directory paths."""
+    """Redact model names, conversation IDs, and identifying paths."""
     result = clean_prompt(text)
     for secret in sorted({s for s in extra_secrets if s}, key=len, reverse=True):
         result = re.sub(re.escape(secret), "[REDACTED]", result, flags=re.IGNORECASE)
@@ -68,15 +70,16 @@ def collect_secrets(
     conv2: ConversationData,
     dir1: Path | None,
     dir2: Path | None,
+    extra_paths: Sequence[Path] = (),
 ) -> tuple[str, ...]:
-    """Collect all known IDs, model names, and directory paths to redact."""
+    """Collect all known IDs, model names, and paths to redact."""
     items: list[str] = [conv1.conversation_id, conv2.conversation_id]
     items.extend(conv1.models_used)
     items.extend(conv2.models_used)
-    for directory in (dir1, dir2):
-        if directory is not None:
-            resolved = directory.resolve()
-            items.append(str(directory))
+    for path in (dir1, dir2, *extra_paths):
+        if path is not None:
+            resolved = path.resolve()
+            items.append(str(path))
             items.append(str(resolved))
             if resolved.name:
                 items.append(resolved.name)
@@ -89,17 +92,19 @@ def assign_blind_slots(
     dir1: Path | None,
     dir2: Path | None,
     swap: bool | None = None,
+    file1: Path | None = None,
+    file2: Path | None = None,
 ) -> BlindAssignment:
     """Assign both conversations to A/B randomly (or deterministically in tests)."""
     do_swap = secrets.choice((False, True)) if swap is None else swap
     if do_swap:
         return BlindAssignment(
-            slot_a=BlindSlot("A", conv2, dir2),
-            slot_b=BlindSlot("B", conv1, dir1),
+            slot_a=BlindSlot("A", conv2, dir2, file2),
+            slot_b=BlindSlot("B", conv1, dir1, file1),
             swapped=True,
         )
     return BlindAssignment(
-        slot_a=BlindSlot("A", conv1, dir1),
-        slot_b=BlindSlot("B", conv2, dir2),
+        slot_a=BlindSlot("A", conv1, dir1, file1),
+        slot_b=BlindSlot("B", conv2, dir2, file2),
         swapped=False,
     )

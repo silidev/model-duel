@@ -6,10 +6,11 @@ An Antigravity plugin for **isolated, blind A/B model comparison** with a two-st
 
 - **Post-Hoc Comparison (`prepare`):** Compares two already completed conversations using their local transcripts (`transcript.jsonl` / `transcript_full.jsonl`).
 - **Optional Directory Diff (`--dir1`, `--dir2`):** Compares file outputs across two separate target directories as an anonymized unified diff (no `git worktree` needed).
+- **Live-vs.-Copy Single-File Mode (`--target-file`, `--live-model`):** Snapshots a baseline and working copy before dispatch so the stronger (`live`) model edits the real file while the weaker (`copy`) model works only on an isolated copy; audits transcript tool calls for violations and sends symmetric baseline diffs to the blind judge. Also available post-hoc via `--baseline-file`, `--file1`, and `--file2`.
 - **Direct Dispatch (`dispatch`):** Optionally starts the same prompt in two separate conversations on two **explicitly chosen** models via `ConversationService/CreateConversation`.
 - **Two-Stage Blind Judging:**
   1. **Stage 1 (Strictly Blind):** Evaluates `blind_packet.md` (randomized A/B assignment, redacted model names/IDs/paths) and writes `blind_verdict.md`.
-  2. **Stage 2 (Unblinding):** Reads `reveal_key.json` only afterward (model mapping, tokens, runtime, tool errors, conversation links, and a clear cost/benefit verdict).
+  2. **Stage 2 (Unblinding):** Reads `reveal_key.json` only afterward (model mapping, tokens, runtime, tool errors, isolation violations, conversation links, and a clear cost/benefit verdict).
 
 ## Configuration
 
@@ -46,4 +47,9 @@ With two separate output directories:
 Direct dispatch on two explicitly chosen models:
 ```text
 /model_duel Run with gemini-4-hydrogen-medium vs gemini-4-neon-high: Write a robust CSV parser in Python
+```
+
+Live-vs.-Copy single-file comparison:
+```text
+/model_duel Run with gemini-4-neon-high (live) vs gemini-4-hydrogen-medium (copy) on file "path/to/AGENTS.md": <Task>
 ```
