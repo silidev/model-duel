@@ -1,4 +1,4 @@
-"""Unit-Tests für transcript_parser.py."""
+"""Unit tests for transcript_parser.py."""
 
 from __future__ import annotations
 
@@ -12,7 +12,7 @@ from transcript_parser import detect_active_model, parse_conversation, resolve_l
 
 
 class TestTranscriptParser(DuelTestCase):
-    """Prüft das Parsen lokaler Transkripte inkl. gekürzter Felder."""
+    """Verify parsing of local transcripts including truncated fields."""
 
     def _write_logs(
         self,
@@ -41,7 +41,7 @@ class TestTranscriptParser(DuelTestCase):
                     "step_index": 0,
                     "type": "USER_INPUT",
                     "created_at": "2026-11-29T10:00:00Z",
-                    "content": "Erstelle Foo",
+                    "content": "Build Foo",
                 },
                 {
                     "step_index": 1,
@@ -67,20 +67,20 @@ class TestTranscriptParser(DuelTestCase):
                     "input_tokens": 50,
                     "cache_read_tokens": 80,
                     "output_tokens": 40,
-                    "content": "GEKÜRZT",
+                    "content": "TRUNCATED",
                     "truncated_fields": ["content"],
                 },
             ]
             full_rows: list[dict[str, object]] = [
-                {"step_index": 3, "content": "Vollständige Endantwort"}
+                {"step_index": 3, "content": "Complete final response"}
             ]
             self._write_logs(root, "c-1", rows, full_rows)
             data = parse_conversation("c-1", root)
 
             self.assertEqual(data.primary_model, "gemini-4-neon-high")
             self.assertEqual(data.models_used, ("gemini-4-neon-high", "gemini-4-hydrogen-high"))
-            self.assertEqual(data.prompts, ("Erstelle Foo",))
-            self.assertEqual(data.final_answer, "Vollständige Endantwort")
+            self.assertEqual(data.prompts, ("Build Foo",))
+            self.assertEqual(data.final_answer, "Complete final response")
             self.assertEqual(data.stats.input_tokens, 150)
             self.assertEqual(data.stats.cache_read_tokens, 100)
             self.assertEqual(data.stats.output_tokens, 70)

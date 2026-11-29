@@ -1,4 +1,4 @@
-"""Parser für lokale Antigravity-Transkripte (transcript.jsonl)."""
+"""Parser for local Antigravity conversation transcripts (transcript.jsonl)."""
 
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ from pathlib import Path
 
 @dataclass(frozen=True)
 class TranscriptStats:
-    """Aggregierte Kennzahlen einer Konversation."""
+    """Aggregated execution metrics for a single conversation."""
 
     input_tokens: int
     cache_read_tokens: int
@@ -23,7 +23,7 @@ class TranscriptStats:
 
 @dataclass(frozen=True)
 class ConversationData:
-    """Extrahierte Inhalte und Metadaten einer Konversation."""
+    """Extracted prompts, final answer, models, and metrics of a conversation."""
 
     conversation_id: str
     models_used: tuple[str, ...]
@@ -34,9 +34,9 @@ class ConversationData:
 
 
 def resolve_logs_dir(conv_id: str, brain_root: Path | None = None) -> Path:
-    """Liefert den Log-Ordner einer Konversation."""
-    root = brain_root if brain_root is not None else Path.home() / ".gemini" / "antigravity" / "brain"
-    return root / conv_id / ".system_generated" / "logs"
+    """Return the logs directory for a conversation ID."""
+    base = brain_root if brain_root is not None else Path.home() / ".gemini/antigravity/brain"
+    return base / conv_id / ".system_generated/logs"
 
 
 def _int_val(val: object) -> int:
@@ -48,10 +48,8 @@ def _str_val(val: object) -> str:
 
 
 def _parse_ts(ts: str) -> datetime | None:
-    if not ts:
-        return None
     try:
-        return datetime.fromisoformat(ts.replace("Z", "+00:00"))
+        return datetime.fromisoformat(ts.replace("Z", "+00:00")) if ts else None
     except ValueError:
         return None
 
@@ -76,11 +74,11 @@ def _content_for(row: dict[str, object], full_map: dict[int, str]) -> str:
 
 
 def parse_conversation(conv_id: str, brain_root: Path | None = None) -> ConversationData:
-    """Parst transcript.jsonl (inkl. transcript_full.jsonl bei Kürzungen)."""
+    """Parse transcript.jsonl (falling back to transcript_full.jsonl for truncated fields)."""
     logs_dir = resolve_logs_dir(conv_id, brain_root)
     t_path = logs_dir / "transcript.jsonl"
     if not t_path.is_file():
-        raise ValueError(f"Transkript nicht gefunden: {t_path}")
+        raise ValueError(f"Transcript not found: {t_path}")
 
     rows = _load_jsonl(t_path)
     need_full = any(
@@ -129,14 +127,14 @@ def parse_conversation(conv_id: str, brain_root: Path | None = None) -> Conversa
             errs += 1
 
     if not answer:
-        raise ValueError(f"Keine Assistenten-Antwort im Transkript gefunden: {conv_id}")
+        raise ValueError(f"No assistant response found in transcript: {conv_id}")
     dur = max(0.0, (times[-1] - times[0]).total_seconds()) if len(times) >= 2 else 0.0
     stats = TranscriptStats(in_t, cache_t, out_t, dur, turns, calls, errs)
     return ConversationData(conv_id, tuple(models), models[0] if models else "unknown", tuple(prompts), answer, stats)
 
 
 def detect_active_model(conv_id: str, brain_root: Path | None = None) -> str | None:
-    """Ermittelt das zuletzt verwendete Modell einer Konversation."""
+    """Return the most recently logged model in a conversation."""
     t_path = resolve_logs_dir(conv_id, brain_root) / "transcript.jsonl"
     if not t_path.is_file():
         return None

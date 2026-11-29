@@ -1,34 +1,49 @@
-# Model Duell (`/model_duell`)
+# Model Duel (`/model_duel`)
 
-Ein lokales Antigravity-Plugin für einen **streng getrennten, blinden A/B-Modellvergleich** mit anschließender Kosten-/Nutzen-Einschätzung durch ein starkes Judge-Modell.
+An Antigravity plugin for **isolated, blind A/B model comparison** with a two-stage judge verdict on whether the stronger model is worth the cost.
 
-## Funktionen
+## Features
 
-- **Post-hoc-Vergleich (`prepare`):** Vergleicht zwei bereits durchgeführte Konversationen anhand ihrer lokalen Transkripte (`transcript.jsonl` / `transcript_full.jsonl`).
-- **Optionaler Verzeichnis-Diff (`--dir1`, `--dir2`):** Vergleicht Datei-Ergebnisse zweier getrennter Zielverzeichnisse direkt als anonymisierten Unified-Diff (ohne `git worktree`).
-- **Direktstart (`dispatch`):** Startet eine Aufgabe optional getrennt auf zwei **explizit gewählten** Modellen über `ConversationService/CreateConversation`.
-- **2-Stufen-Blind-Judge:**
-  1. **Stufe 1 (strikt blind):** Bewertung anhand `blind_packet.md` (zufälliges A/B-Los, zensierte Modellnamen/IDs/Pfade) → schreibt `blind_verdict.md`.
-  2. **Stufe 2 (Entblindung):** Erst danach Auswertung von `reveal_key.json` (Modellzuordnung, Tokens, Laufzeit, Tool-Fehler, Konversations-Links und klares „Lohnt sich?“-Urteil).
+- **Post-Hoc Comparison (`prepare`):** Compares two already completed conversations using their local transcripts (`transcript.jsonl` / `transcript_full.jsonl`).
+- **Optional Directory Diff (`--dir1`, `--dir2`):** Compares file outputs across two separate target directories as an anonymized unified diff (no `git worktree` needed).
+- **Direct Dispatch (`dispatch`):** Optionally starts the same prompt in two separate conversations on two **explicitly chosen** models via `ConversationService/CreateConversation`.
+- **Two-Stage Blind Judging:**
+  1. **Stage 1 (Strictly Blind):** Evaluates `blind_packet.md` (randomized A/B assignment, redacted model names/IDs/paths) and writes `blind_verdict.md`.
+  2. **Stage 2 (Unblinding):** Reads `reveal_key.json` only afterward (model mapping, tokens, runtime, tool errors, conversation links, and a clear cost/benefit verdict).
 
-## Konfiguration
+## Configuration
 
-- **Vergleichsmodelle:** Es gibt bewusst **keine Standardmodelle**. Fehlende oder identische Angaben erzeugen eine klare Fehlermeldung.
-- **Judge-Modell:** Konfigurierbar über die Konstante `DEFAULT_JUDGE_MODEL` ganz oben in `scripts/model_duell.py` (Standard: `"gemini-4-neon-high"`, per `--judge-model` überschreibbar).
+- **Comparison Models:** Intentionally **no default models**. Missing or identical models fail fast with a clear error message.
+- **Judge Model:** Configurable via `DEFAULT_JUDGE_MODEL` at the top of `scripts/model_duel.py` (default: `"gemini-4-neon-high"`, overridable via `--judge-model`).
 
-## Aufrufbeispiele im Chat
+## Installation
 
-Post-hoc-Vergleich zweier Konversationen:
-```text
-/model_duell Vergleiche @[conversation:Erste] und @[conversation:Zweite]
+Register the plugin directory in `~/.gemini/config/plugins.json`:
+
+```json
+{
+  "entries": [
+    {
+      "path": "<parent-dir-of-plugin>",
+      "include_only": ["model-duel"]
+    }
+  ]
+}
 ```
 
-Mit zwei unterschiedlichen Ausgabe-Verzeichnissen:
+## Chat Usage Examples
+
+Post-hoc comparison of two conversations:
 ```text
-/model_duell Vergleiche @[conversation:Erste] (Ordner D:\test\run1) mit @[conversation:Zweite] (Ordner D:\test\run2)
+/model_duel Compare @[conversation:Run-1] and @[conversation:Run-2]
 ```
 
-Direktstart auf zwei explizit gewählten Modellen:
+With two separate output directories:
 ```text
-/model_duell Starte mit gemini-4-hydrogen-medium vs gemini-4-neon-high: Erstelle einen Parser für ...
+/model_duel Compare @[conversation:Run-1] (dir D:\test\v1) with @[conversation:Run-2] (dir D:\test\v2)
+```
+
+Direct dispatch on two explicitly chosen models:
+```text
+/model_duel Run with gemini-4-hydrogen-medium vs gemini-4-neon-high: Write a robust CSV parser in Python
 ```

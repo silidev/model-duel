@@ -1,4 +1,4 @@
-"""Anonymisierung und zufällige A/B-Zuordnung für den blinden Vergleich."""
+"""Sanitization and randomized A/B assignment for blind comparison."""
 
 from __future__ import annotations
 
@@ -27,7 +27,7 @@ _MODEL_PATTERNS: tuple[re.Pattern[str], ...] = (
 
 @dataclass(frozen=True)
 class BlindSlot:
-    """Ein anonymisierter Kandidat (A oder B)."""
+    """An anonymized candidate slot (A or B)."""
 
     label: str
     conversation: ConversationData
@@ -36,7 +36,7 @@ class BlindSlot:
 
 @dataclass(frozen=True)
 class BlindAssignment:
-    """Zufällige Zuweisung beider Konversationen auf A und B."""
+    """Randomized assignment of two conversations to slots A and B."""
 
     slot_a: BlindSlot
     slot_b: BlindSlot
@@ -44,7 +44,7 @@ class BlindAssignment:
 
 
 def clean_prompt(raw: str) -> str:
-    """Entfernt System-/Metadatenblöcke aus einem User-Prompt."""
+    """Strip internal metadata and settings blocks from a user prompt."""
     text = raw
     for pattern in _TAG_BLOCKS:
         text = pattern.sub("", text)
@@ -54,12 +54,12 @@ def clean_prompt(raw: str) -> str:
 
 
 def sanitize_text(text: str, extra_secrets: Sequence[str]) -> str:
-    """Maskiert Modellnamen, Conversation-IDs und verräterische Pfade."""
+    """Redact model names, conversation IDs, and identifying directory paths."""
     result = clean_prompt(text)
     for secret in sorted({s for s in extra_secrets if s}, key=len, reverse=True):
-        result = re.sub(re.escape(secret), "[ZENSIERT]", result, flags=re.IGNORECASE)
+        result = re.sub(re.escape(secret), "[REDACTED]", result, flags=re.IGNORECASE)
     for pattern in _MODEL_PATTERNS:
-        result = pattern.sub("[MODELL-ZENSIERT]", result)
+        result = pattern.sub("[MODEL-REDACTED]", result)
     return result
 
 
@@ -69,7 +69,7 @@ def collect_secrets(
     dir1: Path | None,
     dir2: Path | None,
 ) -> tuple[str, ...]:
-    """Sammelt alle bekannten IDs, Modellnamen und Ordnerpfade zur Maskierung."""
+    """Collect all known IDs, model names, and directory paths to redact."""
     items: list[str] = [conv1.conversation_id, conv2.conversation_id]
     items.extend(conv1.models_used)
     items.extend(conv2.models_used)
@@ -90,7 +90,7 @@ def assign_blind_slots(
     dir2: Path | None,
     swap: bool | None = None,
 ) -> BlindAssignment:
-    """Ordnet beide Konversationen zufällig (oder deterministisch im Test) A/B zu."""
+    """Assign both conversations to A/B randomly (or deterministically in tests)."""
     do_swap = secrets.choice((False, True)) if swap is None else swap
     if do_swap:
         return BlindAssignment(

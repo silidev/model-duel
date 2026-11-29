@@ -1,4 +1,4 @@
-"""Anonymisierter Verzeichnisvergleich ohne git worktree."""
+"""Anonymized directory diff comparison without git worktree."""
 
 from __future__ import annotations
 
@@ -44,27 +44,27 @@ def _file_diff(rel: str, path_a: Path | None, path_b: Path | None) -> str:
     lines_a = _read_text_lines(path_a) if path_a is not None else []
     lines_b = _read_text_lines(path_b) if path_b is not None else []
     if lines_a is None or lines_b is None:
-        return f"[Binärdatei übersprungen: {rel}]\n"
+        return f"[Binary file skipped: {rel}]\n"
     diff = difflib.unified_diff(
         lines_a,
         lines_b,
-        fromfile=f"Verzeichnis A/{rel}",
-        tofile=f"Verzeichnis B/{rel}",
+        fromfile=f"Directory A/{rel}",
+        tofile=f"Directory B/{rel}",
         n=3,
     )
     return "".join(diff)
 
 
 def compare_directories(dir_a: Path, dir_b: Path, max_diff_chars: int = 24000) -> str:
-    """Vergleicht zwei Verzeichnisse und gibt einen anonymisierten Diff zurück."""
+    """Compare two directories and return an anonymized unified diff report."""
     res_a = dir_a.resolve()
     res_b = dir_b.resolve()
     if not res_a.is_dir():
-        raise ValueError(f"Verzeichnis A existiert nicht: {dir_a}")
+        raise ValueError(f"Directory A does not exist: {dir_a}")
     if not res_b.is_dir():
-        raise ValueError(f"Verzeichnis B existiert nicht: {dir_b}")
+        raise ValueError(f"Directory B does not exist: {dir_b}")
     if res_a == res_b:
-        raise ValueError("Beide Verzeichnisse dürfen nicht identisch sein.")
+        raise ValueError("Both directories must be distinct.")
 
     files_a = _collect_files(res_a)
     files_b = _collect_files(res_b)
@@ -93,14 +93,14 @@ def compare_directories(dir_a: Path, dir_b: Path, max_diff_chars: int = 24000) -
                 chunks.append(_file_diff(rel, pa, pb))
 
     summary = [
-        f"- Identische Dateien: {identical}",
-        f"- Nur in Verzeichnis A ({len(only_a)}): {', '.join(only_a) or 'keine'}",
-        f"- Nur in Verzeichnis B ({len(only_b)}): {', '.join(only_b) or 'keine'}",
-        f"- Geänderte Dateien ({len(changed)}): {', '.join(changed) or 'keine'}",
+        f"- Identical files: {identical}",
+        f"- Only in Directory A ({len(only_a)}): {', '.join(only_a) or 'none'}",
+        f"- Only in Directory B ({len(only_b)}): {', '.join(only_b) or 'none'}",
+        f"- Modified files ({len(changed)}): {', '.join(changed) or 'none'}",
     ]
     diff_body = "".join(chunks).strip()
     if len(diff_body) > max_diff_chars:
-        diff_body = diff_body[:max_diff_chars] + "\n... [Diff gekürzt wegen Längenlimit]"
+        diff_body = diff_body[:max_diff_chars] + "\n... [Diff truncated due to length limit]"
     if not diff_body:
-        diff_body = "(Keine inhaltlichen Datei-Unterschiede.)"
+        diff_body = "(No file content differences.)"
     return "\n".join(summary) + "\n\n```diff\n" + diff_body + "\n```"

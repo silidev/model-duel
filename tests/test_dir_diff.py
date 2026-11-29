@@ -1,4 +1,4 @@
-"""Unit-Tests für dir_diff.py."""
+"""Unit tests for dir_diff.py."""
 
 from __future__ import annotations
 
@@ -11,7 +11,7 @@ from test_base import DuelTestCase
 
 
 class TestDirDiff(DuelTestCase):
-    """Prüft den anonymisierten Verzeichnisvergleich."""
+    """Verify anonymized directory diff behavior."""
 
     def test_diff_masks_paths_and_ignores_noise(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -26,17 +26,17 @@ class TestDirDiff(DuelTestCase):
             (db / "same.txt").write_text("ok\n", encoding="utf-8")
             (da / "app.py").write_text("x = 1\n", encoding="utf-8")
             (db / "app.py").write_text("x = 2\n", encoding="utf-8")
-            (db / "extra.txt").write_text("neu\n", encoding="utf-8")
+            (db / "extra.txt").write_text("new\n", encoding="utf-8")
             (da / "bin.dat").write_bytes(b"\x00\x01\x02")
             (db / "bin.dat").write_bytes(b"\x00\x03")
 
             diff = compare_directories(da, db)
-            self.assertIn("Identische Dateien: 1", diff)
-            self.assertIn("Nur in Verzeichnis B (1): extra.txt", diff)
-            self.assertIn("Geänderte Dateien (2): app.py, bin.dat", diff)
-            self.assertIn("Verzeichnis A/app.py", diff)
-            self.assertIn("Verzeichnis B/app.py", diff)
-            self.assertIn("[Binärdatei übersprungen: bin.dat]", diff)
+            self.assertIn("Identical files: 1", diff)
+            self.assertIn("Only in Directory B (1): extra.txt", diff)
+            self.assertIn("Modified files (2): app.py, bin.dat", diff)
+            self.assertIn("Directory A/app.py", diff)
+            self.assertIn("Directory B/app.py", diff)
+            self.assertIn("[Binary file skipped: bin.dat]", diff)
             self.assertNotIn("secret_model_alpha", diff)
             self.assertNotIn("secret_model_beta", diff)
             self.assertNotIn(".git/HEAD", diff)

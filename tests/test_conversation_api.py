@@ -1,4 +1,4 @@
-"""Unit-Tests für conversation_api.py (vollständig gemockt)."""
+"""Unit tests for conversation_api.py (fully mocked)."""
 
 from __future__ import annotations
 
@@ -26,7 +26,7 @@ class _FakeResponse:
 
 
 class TestConversationApi(DuelTestCase):
-    """Prüft Header, Request-Payload und Polling gegen gemocktes HTTP."""
+    """Verify headers, request payload, and polling against mocked HTTP."""
 
     def test_create_and_wait_until_idle(self) -> None:
         env = {
@@ -51,7 +51,7 @@ class TestConversationApi(DuelTestCase):
             with mock.patch.object(conversation_api.request, "urlopen", side_effect=fake_urlopen):
                 with mock.patch.object(conversation_api.time, "sleep"):
                     cid = conversation_api.create_conversation(
-                        "gemini-4-hydrogen-low", "Teste", "Titel", ("tag",)
+                        "gemini-4-hydrogen-low", "Test", "Title", ("tag",)
                     )
                     conversation_api.wait_until_idle((cid,), poll_interval=0.01, timeout_seconds=10)
 

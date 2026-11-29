@@ -1,4 +1,4 @@
-"""Formatierung von blind_packet.md und reveal_key.json."""
+"""Formatting for blind_packet.md and reveal_key.json."""
 
 from __future__ import annotations
 
@@ -12,7 +12,7 @@ def _format_prompts(prompts: tuple[str, ...], secrets_list: tuple[str, ...]) -> 
     cleaned = [sanitize_text(clean_prompt(p), secrets_list) for p in prompts]
     cleaned = [p for p in cleaned if p]
     if not cleaned:
-        return "(Kein Aufgaben-Prompt protokolliert)"
+        return "(No task prompt recorded)"
     if len(cleaned) == 1:
         return cleaned[0]
     return "\n\n---\n\n".join(f"**Turn {idx + 1}:**\n{p}" for idx, p in enumerate(cleaned))
@@ -41,7 +41,7 @@ def _slot_reveal_dict(slot: BlindSlot) -> dict[str, object]:
 
 
 def build_blind_packet(assignment: BlindAssignment, diff_text: str | None) -> str:
-    """Erstellt das vollständig anonymisierte Bewertungs-Paket für Stufe 1."""
+    """Build the fully anonymized evaluation packet for Stage 1."""
     slot_a = assignment.slot_a
     slot_b = assignment.slot_b
     secrets_list = collect_secrets(slot_a.conversation, slot_b.conversation, slot_a.directory, slot_b.directory)
@@ -52,18 +52,18 @@ def build_blind_packet(assignment: BlindAssignment, diff_text: str | None) -> st
     ans_b = sanitize_text(slot_b.conversation.final_answer, secrets_list)
 
     lines: list[str] = [
-        "# Blindes Vergleichspaket (Stufe 1)",
+        "# Blind Comparison Packet (Stage 1)",
         "",
-        "WICHTIG: Dieses Dokument enthält absichtlich keine Modellnamen, Konversations-IDs oder Token-Zahlen.",
+        "IMPORTANT: This document intentionally omits model names, conversation IDs, and token counts.",
         "",
-        "## Aufgabe",
+        "## Task",
         "",
     ]
     if prompt_a == prompt_b:
         lines.extend([prompt_a, ""])
     else:
         lines.extend([
-            "Hinweis: Die Prompts beider Läufe weichen leicht voneinander ab (bitte beim Vergleich berücksichtigen).",
+            "Note: Prompts across the two runs differ slightly (account for this when judging).",
             "",
             "### Prompt A",
             prompt_a,
@@ -76,29 +76,29 @@ def build_blind_packet(assignment: BlindAssignment, diff_text: str | None) -> st
     sa = slot_a.conversation.stats
     sb = slot_b.conversation.stats
     lines.extend([
-        "## Neutrale Ablauf-Kennzahlen",
+        "## Neutral Execution Metrics",
         "",
-        "| Kandidat | Laufzeit (s) | Planner-Turns | Tool-Aufrufe | Tool-Fehler |",
+        "| Candidate | Duration (s) | Planner Turns | Tool Calls | Tool Errors |",
         "| :--- | ---: | ---: | ---: | ---: |",
-        f"| Kandidat A | {sa.duration_seconds:.1f} | {sa.planner_turns} | {sa.tool_calls} | {sa.tool_errors} |",
-        f"| Kandidat B | {sb.duration_seconds:.1f} | {sb.planner_turns} | {sb.tool_calls} | {sb.tool_errors} |",
+        f"| Candidate A | {sa.duration_seconds:.1f} | {sa.planner_turns} | {sa.tool_calls} | {sa.tool_errors} |",
+        f"| Candidate B | {sb.duration_seconds:.1f} | {sb.planner_turns} | {sb.tool_calls} | {sb.tool_errors} |",
         "",
-        "## Ergebnis Kandidat A",
+        "## Output Candidate A",
         "",
         ans_a,
         "",
-        "## Ergebnis Kandidat B",
+        "## Output Candidate B",
         "",
         ans_b,
         "",
     ])
     if diff_text is not None:
-        lines.extend(["## Verzeichnis-Vergleich (Verzeichnis A vs. Verzeichnis B)", "", diff_text, ""])
+        lines.extend(["## Directory Comparison (Directory A vs. Directory B)", "", diff_text, ""])
     return "\n".join(lines)
 
 
 def build_reveal_key(assignment: BlindAssignment, judge_model: str, caller_model: str | None) -> dict[str, object]:
-    """Erstellt die Auflösungsdatei (erst nach blindem Urteil lesen!)."""
+    """Build the unblinding key file (read ONLY after Stage 1 blind verdict!)."""
     return {
         "judge_model": judge_model,
         "caller_model": caller_model,
@@ -110,7 +110,7 @@ def build_reveal_key(assignment: BlindAssignment, judge_model: str, caller_model
 
 
 def write_duel_artifacts(out_dir: Path, packet: str, reveal: dict[str, object]) -> tuple[Path, Path]:
-    """Schreibt blind_packet.md und reveal_key.json in das Zielverzeichnis."""
+    """Write blind_packet.md and reveal_key.json to the target directory."""
     out_dir.mkdir(parents=True, exist_ok=True)
     packet_path = out_dir / "blind_packet.md"
     reveal_path = out_dir / "reveal_key.json"

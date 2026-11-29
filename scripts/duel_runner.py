@@ -1,4 +1,4 @@
-"""Lokale Vorbereitung des blinden A/B-Duells."""
+"""Local preparation logic for blind A/B model comparison."""
 
 from __future__ import annotations
 
@@ -12,14 +12,14 @@ from transcript_parser import detect_active_model, parse_conversation
 
 
 def validate_dirs(dir1: str | None, dir2: str | None) -> tuple[Path | None, Path | None]:
-    """Prüft, dass entweder beide Verzeichnisse unterschiedlich sind oder keines gesetzt ist."""
+    """Validate that either both directories are distinct or neither is set."""
     if (dir1 is None) != (dir2 is None):
-        raise ValueError("Bitte entweder beide Verzeichnisse (--dir1 und --dir2) oder keines angeben.")
+        raise ValueError("Provide either both directories (--dir1 and --dir2) or neither.")
     if dir1 is None or dir2 is None:
         return None, None
     p1, p2 = Path(dir1), Path(dir2)
     if p1.resolve() == p2.resolve():
-        raise ValueError("Die beiden Verzeichnisse müssen unterschiedlich sein.")
+        raise ValueError("Both directories must be distinct.")
     return p1, p2
 
 
@@ -33,15 +33,15 @@ def run_prepare(
     allow_same_model: bool,
     brain_root: Path | None,
 ) -> dict[str, object]:
-    """Bereitet zwei bestehende Konversationen als blind_packet.md + reveal_key.json auf."""
+    """Prepare blind_packet.md and reveal_key.json from two existing conversations."""
     if conv1_id == conv2_id:
-        raise ValueError("Die beiden Konversations-IDs müssen unterschiedlich sein.")
+        raise ValueError("Both conversation IDs must be distinct.")
     conv1 = parse_conversation(conv1_id, brain_root)
     conv2 = parse_conversation(conv2_id, brain_root)
     if not allow_same_model and conv1.primary_model == conv2.primary_model:
         raise ValueError(
-            f"Beide Konversationen liefen mit demselben Modell ({conv1.primary_model}). "
-            "Nutze --allow-same-model, falls das absichtlich ist."
+            f"Both conversations used the same model ({conv1.primary_model}). "
+            "Pass --allow-same-model if this was intentional."
         )
     assignment = assign_blind_slots(conv1, conv2, dir1, dir2)
     diff_text: str | None = None

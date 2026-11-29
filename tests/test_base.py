@@ -1,4 +1,4 @@
-"""Gemeinsame Test-Basisklasse mit Pfad- und Funktions-Logging bei Fehlern."""
+"""Shared test base class logging function, file name, and full path on failure."""
 
 from __future__ import annotations
 
@@ -13,12 +13,12 @@ if str(SCRIPTS_DIR) not in sys.path:
 
 
 class DuelTestCase(unittest.TestCase):
-    """Basisklasse, die bei jedem Fehlschlag Funktion, Datei und vollen Pfad meldet."""
+    """Base test case reporting function name, file name, and full path on failure."""
 
     def fail(self, msg: object = None) -> None:
         full_path = Path(inspect.getfile(type(self))).resolve()
         detail = (
-            f"[TEST-FEHLER] test={self._testMethodName} | "
+            f"[TEST-FAIL] test={self._testMethodName} | "
             f"file={full_path.name} | path={full_path} | {msg}"
         )
         super().fail(detail)

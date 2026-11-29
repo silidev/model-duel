@@ -1,4 +1,4 @@
-"""CLI-Einstiegspunkt für das Antigravity-Plugin /model_duell."""
+"""CLI entry point for the Antigravity plugin /model_duel."""
 
 from __future__ import annotations
 
@@ -12,21 +12,21 @@ from duel_runner import run_prepare, validate_dirs
 from remote_runner import run_dispatch, run_judge
 
 # ==============================================================================
-# KONFIGURATION (Standardwerte - hier bei Bedarf anpassen)
+# CONFIGURATION (Default values - adjust here as needed)
 # ==============================================================================
-DEFAULT_JUDGE_MODEL: str = "gemini-4-neon-high"  # Überschreibbar via --judge-model
+DEFAULT_JUDGE_MODEL: str = "gemini-4-neon-high"  # Overridable via --judge-model
 POLL_INTERVAL_SECONDS: float = 3.0
 DIRECT_RUN_TIMEOUT_SECONDS: int = 600
 AUTO_ARCHIVE_DIRECT_RUNS: bool = False
-# Hinweis: Für die zwei Vergleichsmodelle gibt es bewusst KEINE Defaults!
+# Note: Comparison models intentionally have NO defaults!
 # ==============================================================================
 
 
 def _build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(description="Blindes A/B-Modell-Duell für Antigravity")
+    parser = argparse.ArgumentParser(description="Blind A/B model duel for Antigravity")
     sub = parser.add_subparsers(dest="command", required=True)
 
-    prep = sub.add_parser("prepare", help="Bereitet zwei bestehende Konversationen blind vor")
+    prep = sub.add_parser("prepare", help="Prepare two completed conversations for blind judging")
     prep.add_argument("--conv1", required=True)
     prep.add_argument("--conv2", required=True)
     prep.add_argument("--dir1", default=None)
@@ -36,7 +36,7 @@ def _build_parser() -> argparse.ArgumentParser:
     prep.add_argument("--allow-same-model", action="store_true")
     prep.add_argument("--brain-root", default=None)
 
-    disp = sub.add_parser("dispatch", help="Startet Aufgabe getrennt auf 2 explizit gewählten Modellen")
+    disp = sub.add_parser("dispatch", help="Run a prompt separately on 2 explicitly chosen models")
     disp.add_argument("--model1", default=None)
     disp.add_argument("--model2", default=None)
     disp.add_argument("--prompt", required=True)
@@ -48,7 +48,7 @@ def _build_parser() -> argparse.ArgumentParser:
     disp.add_argument("--archive", action="store_true", default=AUTO_ARCHIVE_DIRECT_RUNS)
     disp.add_argument("--brain-root", default=None)
 
-    jdg = sub.add_parser("judge", help="Lässt das konfigurierte Judge-Modell blind bewerten")
+    jdg = sub.add_parser("judge", help="Run two-stage blind evaluation on the judge model")
     jdg.add_argument("--blind-packet", required=True)
     jdg.add_argument("--reveal-key", required=True)
     jdg.add_argument("--judge-model", default=DEFAULT_JUDGE_MODEL)
@@ -58,7 +58,7 @@ def _build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    """Führt den gewählten Subcommand aus."""
+    """Execute the selected subcommand."""
     args = _build_parser().parse_args(argv)
     brain = Path(args.brain_root) if args.brain_root else None
     try:
@@ -82,7 +82,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         print(json.dumps(out, indent=2, ensure_ascii=False))
         return 0
     except (ValueError, RuntimeError, TimeoutError) as exc:
-        print(f"Fehler: {exc}", file=sys.stderr)
+        print(f"Error: {exc}", file=sys.stderr)
         return 2
 
 

@@ -1,4 +1,4 @@
-"""Minimaler HTTP-Client für Antigravity ConversationService."""
+"""Minimal HTTP client for Antigravity ConversationService."""
 
 from __future__ import annotations
 
@@ -14,7 +14,7 @@ def _get_env_config() -> tuple[str, str, str | None]:
     token = os.environ.get("ANTIGRAVITY_CSRF_TOKEN", "").strip()
     if not addr or not token:
         raise RuntimeError(
-            "Umgebungsvariablen ANTIGRAVITY_LS_ADDRESS oder ANTIGRAVITY_CSRF_TOKEN fehlen."
+            "Environment variables ANTIGRAVITY_LS_ADDRESS or ANTIGRAVITY_CSRF_TOKEN are missing."
         )
     project_id = os.environ.get("ANTIGRAVITY_PROJECT_ID", "").strip() or None
     return addr, token, project_id
@@ -41,10 +41,10 @@ def _post_rpc(method: str, payload: dict[str, object]) -> dict[str, object]:
         detail = exc.read().decode("utf-8", errors="replace")
         raise RuntimeError(f"ConversationService.{method} HTTP {exc.code}: {detail}") from exc
     except error.URLError as exc:
-        raise RuntimeError(f"ConversationService.{method} Verbindungsfehler: {exc.reason}") from exc
+        raise RuntimeError(f"ConversationService.{method} connection error: {exc.reason}") from exc
 
     if not isinstance(raw, dict):
-        raise RuntimeError(f"Unerwartete Antwort von ConversationService.{method}")
+        raise RuntimeError(f"Unexpected response from ConversationService.{method}")
     return {str(k): v for k, v in raw.items()}
 
 
@@ -55,7 +55,7 @@ def create_conversation(
     tags: Sequence[str],
     project_id: str | None = None,
 ) -> str:
-    """Startet eine neue Konversation mit exakter Modell-ID."""
+    """Create a new conversation targeting an exact model ID."""
     _, _, env_project = _get_env_config()
     effective_project = project_id if project_id is not None else env_project
     payload: dict[str, object] = {
@@ -69,12 +69,12 @@ def create_conversation(
     resp = _post_rpc("CreateConversation", payload)
     conv = resp.get("conversation")
     if not isinstance(conv, dict) or not isinstance(conv.get("id"), str):
-        raise RuntimeError("CreateConversation lieferte keine conversation.id zurück.")
+        raise RuntimeError("CreateConversation did not return a conversation.id.")
     return conv["id"]
 
 
 def get_run_state(conv_id: str) -> str:
-    """Liest den aktuellen RunState einer Konversation."""
+    """Return the current RunState of a conversation."""
     resp = _post_rpc("GetConversation", {"conversationId": conv_id})
     state = resp.get("state")
     if isinstance(state, dict) and isinstance(state.get("runState"), str):
@@ -83,12 +83,12 @@ def get_run_state(conv_id: str) -> str:
 
 
 def archive_conversation(conv_id: str) -> None:
-    """Archiviert eine Konversation über UpdateConversation."""
+    """Archive a conversation via UpdateConversation."""
     _post_rpc("UpdateConversation", {"conversationId": conv_id, "annotations": {"archived": True}})
 
 
 def wait_until_idle(conv_ids: Sequence[str], poll_interval: float, timeout_seconds: int) -> None:
-    """Wartet bis alle übergebenen Konversationen RUN_STATE_IDLE erreichen."""
+    """Poll until all given conversations reach RUN_STATE_IDLE."""
     deadline = time.monotonic() + timeout_seconds
     pending = list(conv_ids)
     while pending:
@@ -99,6 +99,6 @@ def wait_until_idle(conv_ids: Sequence[str], poll_interval: float, timeout_secon
         if not still_running:
             return
         if time.monotonic() >= deadline:
-            raise TimeoutError(f"Zeitüberschreitung beim Warten auf: {', '.join(still_running)}")
+            raise TimeoutError(f"Timed out waiting for conversations: {', '.join(still_running)}")
         pending = still_running
         time.sleep(poll_interval)
