@@ -61,3 +61,7 @@ Live-vs.-Copy comparison on a file or directory tree:
 ```text
 /model_duel Run with gemini-4-neon-high (live) vs gemini-4-hydrogen-medium (copy) on path "path/to/file_or_dir": <Task>
 ```
+
+## More Antigravity Tools
+
+This project is part of [agyTools](https://github.com/silidev/agyTools) — a collection of tools and plugins for Google Antigravity. Check out the full list there for more utilities.
