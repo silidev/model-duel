@@ -41,7 +41,7 @@ with conversation IDs in metadata, or directly as IDs), plus optionally either:
 The user asks the command to run the task directly on two separate models.
 
 - **No default comparison models:** The user **must** explicitly specify both
-  models (e.g. `gemini-4-hydrogen-medium` vs. `gemini-4-neon-high`).
+  models (e.g. `gemini-helium-medium` vs. `gemini-4-neon-high`).
 - Missing either model, identical models, or missing task prompt → **abort
   immediately with a clear error message** and never silently fall back to
   default models.

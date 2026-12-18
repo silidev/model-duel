@@ -54,12 +54,12 @@ With two separate output directories:
 
 Direct dispatch on two explicitly chosen models:
 ```text
-/model_duel Run with gemini-4-hydrogen-medium vs gemini-4-neon-high: Write a robust CSV parser in Python
+/model_duel Run with gemini-helium-medium vs gemini-4-neon-high: Write a robust CSV parser in Python
 ```
 
 Live-vs.-Copy comparison on a file or directory tree:
 ```text
-/model_duel Run with gemini-4-neon-high (live) vs gemini-4-hydrogen-medium (copy) on path "path/to/file_or_dir": <Task>
+/model_duel Run with gemini-4-neon-high (live) vs gemini-helium-medium (copy) on path "path/to/file_or_dir": <Task>
 ```
 
 ## More Antigravity Tools

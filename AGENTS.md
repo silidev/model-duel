@@ -12,7 +12,7 @@
 - Transcripts live at `~/.gemini/antigravity/brain/<conv-id>/.system_generated/logs/transcript.jsonl` (+ `transcript_full.jsonl`).
 - `PLANNER_RESPONSE` records `model`, `input_tokens`, `cache_read_tokens`, `output_tokens`, `tool_calls`, `created_at`. Plan+Execute conversations log multiple models (`models_used` preserves order).
 - When `truncated_fields` includes `"content"`, load the matching `step_index` from `transcript_full.jsonl`.
-- `ConversationService` (`POST http://$ANTIGRAVITY_LS_ADDRESS/product.v1.ConversationService/<Method>`) requires `Content-Type: application/json`, `Connect-Protocol-Version: 1`, `x-antigravity-csrf-token: $ANTIGRAVITY_CSRF_TOKEN`. `CreateConversation` honors exact model IDs (e.g. `gemini-4-hydrogen-low`, `gemini-4-neon-high`) and runs to `RUN_STATE_IDLE`.
+- `ConversationService` (`POST http://$ANTIGRAVITY_LS_ADDRESS/product.v1.ConversationService/<Method>`) requires `Content-Type: application/json`, `Connect-Protocol-Version: 1`, `x-antigravity-csrf-token: $ANTIGRAVITY_CSRF_TOKEN`. `CreateConversation` honors exact model IDs (e.g. `gemini-helium-low`, `gemini-4-neon-high`) and runs to `RUN_STATE_IDLE`.
 - Timeout: `DIRECT_RUN_TIMEOUT_SECONDS = 600` (default); `0` = unlimited, `< 0` raises `ValueError`.
 
 ## MCP App UI (`ui/`)
